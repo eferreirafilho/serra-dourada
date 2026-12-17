@@ -1,0 +1,38 @@
+# Publica no GitHub Pages o site que vem num anexo temporário (release "site"); depois o anexo é apagado.
+name: Publicar
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download site -R "$GITHUB_REPOSITORY" -p site.zip
+          unzip -q site.zip -d site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  publicar:
+    needs: montar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
